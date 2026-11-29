@@ -2,11 +2,9 @@ name: Android CI
 
 on:
   push:
-    branches: [main, master]
-    tags: ["v*"]
-  pull_request:
-    branches: [main, master]
-  workflow_dispatch:
+    tags:
+      - "v*"        # 只有推送 v 开头的 Tag 时才触发
+  workflow_dispatch: # 保留手动触发，方便平时想打包时手动点一下
 
 permissions:
   contents: write
