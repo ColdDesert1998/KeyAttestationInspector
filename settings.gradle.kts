@@ -3,8 +3,9 @@ pluginManagement {
         google()
         mavenCentral()
         gradlePluginPortal()
-    } plugins {
-        val kotlinVersion = "2.2.0" // 在这里统一版本
+    } 
+    plugins {
+        val kotlinVersion = "2.2.0" 
         id("org.jetbrains.kotlin.jvm") version kotlinVersion
     }
 }
