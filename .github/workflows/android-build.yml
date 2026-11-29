@@ -1,4 +1,3 @@
-
 name: Android CI
 
 on:
@@ -9,8 +8,9 @@ on:
     branches: [main, master]
   workflow_dispatch:
 
+# 允许 Action 创建 Release
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: android-${{ github.ref }}
@@ -18,8 +18,9 @@ concurrency:
 
 jobs:
   build:
+    name: Build & Release
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
 
     steps:
       - name: Checkout
@@ -30,31 +31,26 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
-          cache: gradle
+          # 删除了 cache: gradle，交给 setup-gradle 管理
 
       - name: Setup Android SDK
-        run: |
-          echo "ANDROID_HOME=${ANDROID_HOME:-/usr/local/lib/android/sdk}"
-          echo "ANDROID_SDK_ROOT=${ANDROID_HOME:-/usr/local/lib/android/sdk}" >> "$GITHUB_ENV"
-          echo "${ANDROID_HOME:-/usr/local/lib/android/sdk}/platform-tools" >> "$GITHUB_PATH"
-
-          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
-
-          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --licenses || true
-
-          "$SDK/cmdline-tools/latest/bin/sdkmanager" \
-            "platform-tools" \
-            "platforms;android-36" \
-            "build-tools;36.0.0"
+        uses: android-actions/setup-android@v4
+        with:
+          packages: >-
+            platform-tools
+            platforms;android-36
+            build-tools;36.0.0
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.13"
 
+      # ==========================================
+      # 1. 始终构建 Debug APK（用于测试和 PR）
+      # ==========================================
       - name: Build Debug APK
-        run: |
-          gradle --no-daemon --stacktrace :app:assembleDebug
+        run: gradle --stacktrace :app:assembleDebug
 
       - name: Upload Debug APK
         uses: actions/upload-artifact@v4
@@ -63,3 +59,37 @@ jobs:
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
+
+      # ==========================================
+      # 2. 仅当打 Tag 时，构建 Release 并签名
+      # ==========================================
+      - name: Decode Keystore
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          ENCODED_KEYSTORE: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          echo "$ENCODED_KEYSTORE" | base64 -d > app/release.keystore
+
+      - name: Build Release APK
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        # 这里假设你的 build.gradle 配置了从环境变量读取签名
+        run: gradle --stacktrace :app:assembleRelease
+
+      # ==========================================
+      # 3. 上传到 GitHub Release
+      # ==========================================
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        if: startsWith(github.ref, 'refs/tags/v')
+        with:
+          name: Release ${{ github.ref_name }}
+          draft: false
+          prerelease: false
+          files: |
+            app/build/outputs/apk/release/*.apk
+            app/build/outputs/apk/debug/*.apk
+          generate_release_notes: true

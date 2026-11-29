@@ -29,6 +29,31 @@ android {
             "/META-INF/DEPENDENCIES", "/META-INF/LICENSE*"
         )
     }
+    signingConfigs {
+        create("release") {
+            // 只在 CI 环境或本地有环境变量时才启用签名
+            val keystoreFile = file("release.keystore")
+            if (keystoreFile.exists()) {
+                storeFile = keystoreFile
+                storePassword = System.getenv("KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("KEY_ALIAS")
+                keyPassword = System.getenv("KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            // 如果你有签名文件，就使用 release 签名；否则使用 debug 签名防报错
+            signingConfig = if (file("release.keystore").exists()) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
+            }
+            isMinifyEnabled = false // 视你的需求开启混淆
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+    }
 }
 
 dependencies {
