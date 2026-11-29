@@ -9,11 +9,11 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "dev.keyinspector"
+        applicationId = "com.KeyAttestationInspector"
         minSdk = 26
         targetSdk = 36
         versionCode = 1
-        versionName = "1.0.0"
+        versionName = "1.5.0"
     }
 
     compileOptions {

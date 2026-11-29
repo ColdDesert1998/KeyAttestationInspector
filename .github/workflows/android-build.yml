@@ -8,7 +8,6 @@ on:
     branches: [main, master]
   workflow_dispatch:
 
-# 允许 Action 创建 Release
 permissions:
   contents: write
 
@@ -31,7 +30,7 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
-          # 删除了 cache: gradle，交给 setup-gradle 管理
+          # 去掉了 cache: gradle，交由下面的 setup-gradle 统一管理
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v4
@@ -61,7 +60,7 @@ jobs:
           retention-days: 14
 
       # ==========================================
-      # 2. 仅当打 Tag 时，构建 Release 并签名
+      # 2. 仅在推送 Tag 时，构建签名后的 Release APK
       # ==========================================
       - name: Decode Keystore
         if: startsWith(github.ref, 'refs/tags/v')
@@ -76,11 +75,37 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        # 这里假设你的 build.gradle 配置了从环境变量读取签名
         run: gradle --stacktrace :app:assembleRelease
 
       # ==========================================
-      # 3. 上传到 GitHub Release
+      # 3. 重命名 APK 为 项目名-版本号.apk
+      # ==========================================
+      - name: Rename Release APK
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          PROJECT_NAME="${{ github.event.repository.name }}"
+          VERSION="${{ github.ref_name }}"
+          
+          echo "重命名 Release APK..."
+          for file in app/build/outputs/apk/release/*.apk; do
+            if [ -f "$file" ]; then
+              mv "$file" "app/build/outputs/apk/release/${PROJECT_NAME}-${VERSION}.apk"
+            fi
+          done
+          
+          echo "重命名 Debug APK (可选)..."
+          for file in app/build/outputs/apk/debug/*.apk; do
+            if [ -f "$file" ]; then
+              mv "$file" "app/build/outputs/apk/debug/${PROJECT_NAME}-${VERSION}-debug.apk"
+            fi
+          done
+          
+          echo "最终产物列表："
+          ls -lh app/build/outputs/apk/release/*.apk
+          ls -lh app/build/outputs/apk/debug/*.apk
+
+      # ==========================================
+      # 4. 上传到 GitHub Release
       # ==========================================
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
