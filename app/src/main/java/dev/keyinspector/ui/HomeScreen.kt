@@ -7,7 +7,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
@@ -59,10 +61,7 @@ fun HomeScreen(vm: InspectorViewModel) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Key Attestation Inspector") },
-                actions = { Text("Android 16 ready  ", style = MaterialTheme.typography.labelSmall) }
-            )
+            TopAppBar(title = { Text("Key Attestation Inspector") })
         }
     ) { padding ->
         LazyColumn(
@@ -74,16 +73,17 @@ fun HomeScreen(vm: InspectorViewModel) {
                 Card {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Device / capture", style = MaterialTheme.typography.titleMedium)
-                        Text("Android API ${state.deviceApi} · no root required")
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(onClick = vm::capture, enabled = !state.busy) {
-                                Text("Generate attestation")
-                            }
-                            OutlinedButton(
-                                onClick = { importLauncher.launch(arrayOf("*/*")) },
-                                enabled = !state.busy
-                            ) { Text("Import PEM / DER") }
-                        }
+                        Text("Android API ${state.deviceApi}")
+                        Button(
+                            onClick = vm::capture,
+                            enabled = !state.busy,
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("Generate attestation") }
+                        OutlinedButton(
+                            onClick = { importLauncher.launch(arrayOf("*/*")) },
+                            enabled = !state.busy,
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("Import PEM / DER") }
                         if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
                         Text(state.message, style = MaterialTheme.typography.bodySmall)
                         if (statusMessage.isNotBlank()) Text(statusMessage, style = MaterialTheme.typography.bodySmall)
@@ -95,20 +95,26 @@ fun HomeScreen(vm: InspectorViewModel) {
                     Card {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text("Certificate chain", style = MaterialTheme.typography.titleLarge)
-                            Text("${state.chain.size} X.509 certificate(s), returned order preserved")
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                OutlinedButton(onClick = vm::verifyOnline, enabled = !state.busy) {
-                                    Text("Google online check")
-                                }
-                                OutlinedButton(onClick = {
+                            Text("${state.chain.size} X.509 certificates")
+                            OutlinedButton(
+                                onClick = vm::verifyOnline,
+                                enabled = !state.busy,
+                                modifier = Modifier.fillMaxWidth()
+                            ) { Text("Google online check") }
+                            OutlinedButton(
+                                onClick = {
                                     exportTarget = "JSON" to 0
                                     createLauncher.launch("attestation-report.json")
-                                }) { Text("Export JSON") }
-                            }
-                            OutlinedButton(onClick = {
-                                exportTarget = "PEM_BUNDLE" to 0
-                                createLauncher.launch("certificate-chain.pem")
-                            }) { Text("Export PEM bundle") }
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            ) { Text("Export JSON") }
+                            OutlinedButton(
+                                onClick = {
+                                    exportTarget = "PEM_BUNDLE" to 0
+                                    createLauncher.launch("certificate-chain.pem")
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            ) { Text("Export PEM bundle") }
                         }
                     }
                 }
@@ -117,10 +123,14 @@ fun HomeScreen(vm: InspectorViewModel) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text("${cert.role} #${cert.index}", style = MaterialTheme.typography.titleMedium)
-                                AssistChip(onClick = {}, label = { Text(cert.validity) })
+                                Text(
+                                    "${cert.role} #${cert.index}",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                StatusBadge(cert.validity)
                             }
                             Field("Subject", cert.subject)
                             Field("Issuer", cert.issuer)
@@ -129,14 +139,20 @@ fun HomeScreen(vm: InspectorViewModel) {
                             Field("Not After", cert.notAfter)
                             Field("SHA-256", cert.sha256)
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                TextButton(onClick = {
-                                    exportTarget = "PEM" to cert.index
-                                    createLauncher.launch("certificate-${cert.index}.pem")
-                                }) { Text("Export PEM") }
-                                TextButton(onClick = {
-                                    exportTarget = "DER" to cert.index
-                                    createLauncher.launch("certificate-${cert.index}.der")
-                                }) { Text("Export DER") }
+                                TextButton(
+                                    onClick = {
+                                        exportTarget = "PEM" to cert.index
+                                        createLauncher.launch("certificate-${cert.index}.pem")
+                                    },
+                                    modifier = Modifier.weight(1f)
+                                ) { Text("Export PEM") }
+                                TextButton(
+                                    onClick = {
+                                        exportTarget = "DER" to cert.index
+                                        createLauncher.launch("certificate-${cert.index}.der")
+                                    },
+                                    modifier = Modifier.weight(1f)
+                                ) { Text("Export DER") }
                             }
                         }
                     }
@@ -144,12 +160,6 @@ fun HomeScreen(vm: InspectorViewModel) {
                 if (state.localReport.isNotBlank()) item { ReportCard("Local checks", state.localReport) }
                 if (state.googleReport.isNotBlank()) item { ReportCard("Google status endpoint", state.googleReport) }
                 if (state.libraryReport.isNotBlank()) item { ReportCard("Google Kotlin verifier", state.libraryReport) }
-            }
-            item {
-                Text(
-                    "Scope: this app inspects the chain returned for a newly generated app-owned Keystore key. It cannot read raw Keybox.xml or query the expiry of an unrelated factory/RKP key. Android 16 launch devices use RKP. On-device validation is diagnostic only; make security decisions on a separately trusted server.",
-                    style = MaterialTheme.typography.bodySmall
-                )
             }
         }
     }
@@ -160,6 +170,22 @@ private fun Field(label: String, value: String) {
     Column {
         Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
         Text(value, style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+@Composable
+private fun StatusBadge(text: String) {
+    val (container, content) = when (text) {
+        "VALID" -> Color(0xFF2E7D32) to Color.White
+        "EXPIRED" -> Color(0xFFC62828) to Color.White
+        else -> Color(0xFFF9A825) to Color(0xFF212121)
+    }
+    Surface(color = container, contentColor = content, shape = MaterialTheme.shapes.extraSmall) {
+        Text(
+            text,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+            style = MaterialTheme.typography.labelSmall
+        )
     }
 }
 

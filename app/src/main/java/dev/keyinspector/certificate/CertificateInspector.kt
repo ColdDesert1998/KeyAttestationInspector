@@ -37,7 +37,7 @@ object CertificateInspector {
                 index = index,
                 role = when (index) {
                     0 -> "Leaf"
-                    chain.lastIndex -> if (index == 0) "Leaf" else "Last certificate in returned chain"
+                    chain.lastIndex -> if (index == 0) "Leaf" else "Last"
                     else -> "Intermediate $index"
                 },
                 subject = cert.subjectX500Principal.name,

@@ -18,7 +18,7 @@ import java.security.cert.X509Certificate
 
 data class InspectorState(
     val busy: Boolean = false,
-    val message: String = "Ready. Generate a fresh attestation or import a certificate bundle.",
+    val message: String = "Ready.",
     val certificates: List<CertificateInfo> = emptyList(),
     val chain: List<X509Certificate> = emptyList(),
     val challenge: ByteArray = byteArrayOf(),
@@ -70,7 +70,7 @@ class InspectorViewModel(app: Application) : AndroidViewModel(app) {
                     certificates = CertificateInspector.inspect(certs),
                     chain = certs,
                     challenge = byteArrayOf(),
-                    message = "Imported ${certs.size} certificate(s). Imported certificates have no locally known challenge."
+                    message = "Imported ${certs.size} certificate(s)."
                 )
             } catch (e: Exception) {
                 state.value = state.value.copy(message = "Import failed: ${e.message}")
