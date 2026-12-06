@@ -16,10 +16,11 @@
 
 plugins {
   id("com.adarshr.test-logger") version "4.0.0"
-  id("org.jetbrains.kotlin.jvm")
+  id("org.jetbrains.kotlin.jvm") version
   `java-library`
   `maven-publish`
 }
+
 
 
 dependencies {
