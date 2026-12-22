@@ -5,8 +5,10 @@ pluginManagement {
         gradlePluginPortal()
     } 
     plugins {
-        val kotlinVersion = "2.2.0" 
+        val kotlinVersion = "2.2.0"
+        val testVersion = "4.0.0" 
         id("org.jetbrains.kotlin.jvm") version kotlinVersion
+        id("com.adarshr.test-logger") version testVersion
     }
 }
 dependencyResolutionManagement {
