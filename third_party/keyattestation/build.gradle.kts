@@ -15,16 +15,14 @@
  */
 
 plugins {
-  id("com.adarshr.test-logger") version "4.0.0"
+  id("com.adarshr.test-logger")
   id("org.jetbrains.kotlin.jvm")
   `java-library`
   `maven-publish`
 }
 
 
-
 dependencies {
-  implementation("androidx.annotation:annotation:1.9.1")
   implementation("co.nstant.in:cbor:0.9")
   implementation("com.google.code.gson:gson:2.11.0")
   api("com.google.errorprone:error_prone_annotations:2.41.0")
